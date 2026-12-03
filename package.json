@@ -16,6 +16,12 @@
   },
   "jest": {
     "testEnvironment": "node",
-    "coverageReporters": ["lcov", "text-summary"]
+    "coverageReporters": [
+      "lcov",
+      "text-summary"
+    ]
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.1"
   }
 }
