@@ -1,0 +1,27 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: devops-lab-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring   # nombre del release de Helm; Prometheus solo carga reglas con esta etiqueta
+spec:
+  groups:
+    - name: devops-lab.rules
+      rules:
+        - alert: DevopsLabPodsNoListos
+          expr: sum(kube_pod_status_ready{namespace="devops-lab",condition="true"}) < 2
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Hay menos de 2 pods listos en devops-lab"
+            description: "El namespace devops-lab tiene {{ $value }} pods listos; se esperan 2."
+        - alert: DevopsLabMemoriaAlta
+          expr: sum(container_memory_working_set_bytes{namespace="devops-lab"}) by (pod) > 100 * 1024 * 1024
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Memoria alta en el pod {{ $labels.pod }}"
+            description: "El pod {{ $labels.pod }} usa mas de 100 MiB (el limite es 128 MiB)."
