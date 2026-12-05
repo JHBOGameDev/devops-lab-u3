@@ -2,11 +2,13 @@ pipeline {
     agent any
 
     environment {
-        // Cambia TU_USUARIO por tu usuario de DockerHub
-        IMAGE_NAME  = 'josebao/devops-lab-u2'
-        IMAGE_TAG   = "${env.BUILD_NUMBER}"
-        // Credencial tipo "Username with password" creada en Jenkins
+        // La imagen conserva el nombre del laboratorio U2
+        IMAGE_NAME           = 'josebao/devops-lab-u2'
+        IMAGE_TAG            = "${env.BUILD_NUMBER}"
+        // Credenciales creadas en Jenkins
         REGISTRY_CREDENTIALS = 'dockerhub-credentials'
+        KUBE_CREDENTIALS     = 'kubeconfig-minikube'
+        K8S_NAMESPACE        = 'devops-lab'
     }
 
     stages {
@@ -36,6 +38,29 @@ pipeline {
                 }
             }
         }
+
+        stage('Desplegar en Kubernetes') {
+            steps {
+                withCredentials([file(credentialsId: env.KUBE_CREDENTIALS, variable: 'KUBECONFIG')]) {
+                    sh '''
+                        kubectl apply -f k8s/
+                        kubectl set image deployment/devops-lab-app app=$IMAGE_NAME:$IMAGE_TAG -n $K8S_NAMESPACE
+                        kubectl rollout status deployment/devops-lab-app -n $K8S_NAMESPACE --timeout=180s
+                    '''
+                }
+            }
+        }
+
+        stage('Verificar despliegue') {
+            steps {
+                withCredentials([file(credentialsId: env.KUBE_CREDENTIALS, variable: 'KUBECONFIG')]) {
+                    sh '''
+                        kubectl get pods,svc -n $K8S_NAMESPACE
+                        kubectl get deployment devops-lab-app -n $K8S_NAMESPACE -o jsonpath='{.spec.template.spec.containers[0].image}{"\\n"}'
+                    '''
+                }
+            }
+        }
     }
 
     post {
@@ -43,7 +68,7 @@ pipeline {
             sh 'docker logout || true'
         }
         success {
-            echo "Imagen publicada: ${IMAGE_NAME}:${IMAGE_TAG}"
+            echo "Desplegado en Kubernetes: ${IMAGE_NAME}:${IMAGE_TAG}"
         }
         failure {
             echo 'El pipeline de CD fallo. Revisa los logs del stage correspondiente.'
