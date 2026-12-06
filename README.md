@@ -92,12 +92,24 @@ El despliegue es una **actualización progresiva**: los pods nuevos pasan a `Run
 
 El análisis se ejecuta en el CI y analiza los archivos `app.js`, `server.js` y `app.test.js`, con la cobertura de Jest.
 
-| Métrica | Resultado |
+| Métrica | Resultado (análisis inicial, commit `35c0ac5`) |
 |---|---|
-| Quality gate | _completar con la captura 03_ |
-| Issues de seguridad | _completar con la captura 04_ |
-| Cobertura | _completar con la captura 03_ |
-| Dependency risks | _completar con la captura 04_ |
+| Quality gate | **Passed** (perfil *Sonar way*) |
+| Issues de seguridad | **0** (calificación A) |
+| Fiabilidad y mantenibilidad | 0 issues (calificación A) |
+| Cobertura | **66,7 %** (8 de 12 líneas) |
+| Dependency risks | **6** (calificación C) |
+
+Los 6 *dependency risks* son dependencias **transitivas de desarrollo**, todas provenientes de Jest:
+
+| Paquete | Riesgo | CVSS | Etiqueta de Sonar |
+|---|---|---|---|
+| `cross-spawn@7.0.6` | Inyección de comandos (×2) y de argumentos | 9,2 · 8,3 · 8,1 | Medium |
+| `minimatch@3.1.5` | Consumo asimétrico de recursos | 6,9 | Low |
+| `picomatch@2.3.2` | Complejidad de expresión regular | retirado (*withdrawn*) | Info |
+| `braces@3.0.3` | Recursión no controlada | retirado (*withdrawn*) | Info |
+
+Sonar etiqueta como *Medium* los tres de `cross-spawn` aunque su CVSS sea alto o crítico: la etiqueta de severidad de Sonar y el puntaje CVSS son clasificaciones distintas. Estos resultados corresponden al primer análisis, anterior a la corrección de `cross-spawn` descrita en la sección 6.2. Las capturas `03b` y `04b` de la sección 9.2 muestran el análisis posterior a esa corrección, para comparar ambos momentos.
 
 La cobertura no llega al 100 % porque `server.js` (el arranque con `listen`) no se prueba: Jest solo carga `app.js`.
 
@@ -188,13 +200,26 @@ Para comprobar el flujo se redujo el deployment a 1 réplica. La alerta pasó de
 ![Pasos del job](docs/img/02-actions-job-pasos.png)
 
 ### 9.2 Seguridad
-![SonarQube Summary](docs/img/03-sonar-summary.png)
-![SonarQube Issues](docs/img/04-sonar-issues.png)
+**SonarQube Cloud, análisis inicial (antes de la corrección de `cross-spawn`)**
+
+![SonarQube Summary, análisis inicial](docs/img/03a-sonar-summary.png)
+![SonarQube dependency risks, análisis inicial](docs/img/04a-sonar-issues.png)
+
+**SonarQube Cloud, análisis posterior (después de la corrección)**
+
+![SonarQube Summary, después](docs/img/03b-sonar-summary-despues.png)
+![SonarQube dependency risks, después](docs/img/04b-sonar-issues-despues.png)
+
+**Snyk**
+
 ![Snyk antes (1)](docs/img/05a-snyk-resultado.png)
 ![Snyk antes (2)](docs/img/05b-snyk-resultado.png)
 ![Snyk después (1)](docs/img/05c-snyk-despues.png)
 ![Snyk después (2)](docs/img/05d-snyk-despues.png)
 ![Panel de Snyk](docs/img/06-snyk-panel.png)
+
+**Trivy**
+
 ![Trivy](docs/img/07-trivy.png)
 
 ### 9.3 Kubernetes
